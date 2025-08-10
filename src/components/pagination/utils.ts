@@ -1,62 +1,21 @@
-interface PaginationItem {
-  type: "page" | "ellipsis";
-  value?: number;
-  key: string;
-}
-
-interface PaginationProps {
-  page: number;
-  totalPages: number;
-  siblingCount?: number;
-}
-
 export function getPaginationItems(
   totalPages: number,
   selectedPage: number,
   siblingCount = 1
 ): Array<number | "..."> {
-  // Ensure page is within valid range
-  const page = Math.min(Math.max(1, selectedPage), totalPages);
+  const page = Math.max(1, Math.min(selectedPage, totalPages));
+  const range: Array<number | "..."> = [];
 
-  const generatePaginationRange = ({
-    page,
-    totalPages,
-    siblingCount = 1
-  }: PaginationProps): PaginationItem[] => {
-    const visiblePages = new Set([1, totalPages]);
+  const start = Math.max(2, page - siblingCount);
+  const end = Math.min(totalPages - 1, page + siblingCount);
 
-    // Calculate threshold points
-    const minVisiblePages = 5 + siblingCount * 2; // 1 + ellipsis + siblings + current + ellipsis + last
+  if (start > 2) {
+    range.push("...");
+  }
 
-    if (totalPages <= minVisiblePages) {
-      // Show all pages if total is small
-      for (let i = 2; i < totalPages; i++) {
-        visiblePages.add(i);
-      }
-    } else {
-      // Calculate visible range around current page
-      const leftSiblingIndex = Math.max(page - siblingCount, 2);
-      const rightSiblingIndex = Math.min(page + siblingCount, totalPages - 1);
+  for (let i = start; i <= end; i++) {
+    range.push(i);
+  }
 
-      // Add visible pages to set
-      for (let i = leftSiblingIndex; i <= rightSiblingIndex; i++) {
-        visiblePages.add(i);
-      }
-    }
-
-    // Convert set to sorted array with ellipsis
-    return Array.from(visiblePages)
-      .sort((a, b) => a - b)
-      .reduce<PaginationItem[]>((items, pageNum, idx, array) => {
-        if (idx > 0 && pageNum - array[idx - 1] > 1) {
-          items.push({ type: "ellipsis", key: `ellipsis-${items.length}` });
-        }
-        items.push({ type: "page", value: pageNum, key: `page-${pageNum}` });
-        return items;
-      }, []);
-  };
-
-  return generatePaginationRange({ page, totalPages, siblingCount }).map((item) =>
-    item.type === "page" && item.value !== undefined ? item.value : "..."
-  );
+  return range;
 }
